@@ -167,14 +167,16 @@ python scripts/failover_check.py
 ```
 
 ```
-2. Killing the leader (app_server_1) with SIGKILL
+2. Killing the leader (app_server_2) with SIGKILL
 3. Waiting for the surviving nodes to elect a new leader
-   new leader: app-server-3 at localhost:50053 (term 3), 0.83s after the kill
+   new leader: app-server-3 at localhost:50053 (term 3), 1.06s after the kill
 4. Checking nothing committed was lost
-  PASS  new leader reports the same highest bid
+  PASS  new leader reports the same highest bid (10100.00)
   PASS  a bidder's existing session still works on the new leader (sessions are replicated)
-6. Restarting the old leader
-  PASS  app-server-2 rejoined and caught up in 0.5s
+5. Bidding continues on the new leader
+  PASS  5 more bids committed, highest now 10160.00
+6. Restarting the old leader (app_server_2)
+  PASS  app-server-2 rejoined and caught up in 7.4s
 PASS: leader failover lost nothing
 ```
 
@@ -276,14 +278,13 @@ auctions, which would skew the pricing trends in later recaps.
 ## 9. Performance
 
 Measured with `python scripts/benchmark.py` on the Docker deployment (three app servers on one
-laptop):
+laptop, 21 Nov 2026):
 
 | Measure | Result |
 | --- | --- |
-| Commit latency, one bid at a time (p50 / p95 / p99) | 18.7 / 24.0 / 33.5 ms |
-| Throughput with 10 / 50 / 200 concurrent clients | 193 / 274 / 268 log entries per second |
-| Latency with 200 concurrent clients (p50 / p99) | 0.74 / 0.90 s |
-| Leader stability under load | No election during any run |
+| Commit latency, one bid at a time (p50 / p95 / p99) | 21.4 / 24.2 / 25.8 ms (46 bids/s) |
+| Throughput with 10 / 50 / 200 concurrent clients | 138 / 158 / 157 log entries per second |
+| Latency with 200 concurrent clients (p50 / p99) | 1.27 / 1.36 s |
 
 - Each committed write costs one full disk sync on the leader (about 4.5 ms). Group commit shares
   one sync across every proposal waiting at that moment.
